@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RATiS</title>
+  <style>
+    @font-face {
+      font-family: "LTA Identity Typeface";
+      src: url("LTA Identity Typeface 2.ttf") format("truetype"),
+           url("LTAIdentityTypeface.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #071d0f;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .lta-font {
+      font-family: "LTA Identity Typeface", Arial, sans-serif;
+      font-weight: normal;
+    }
+
+    .arial-font {
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .screen {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: #071d0f;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      width: 100%;
+      height: 13vh;
+      background-color: #030e07;
+      border-bottom: 3px solid #133b21;
+      display: flex;
+      align-items: center;
+      padding: 0 3.5vw;
+      gap: 2.8vw;
+      flex-shrink: 0;
+    }
+
+    .clock-wrapper {
+      position: relative;
+      display: inline-grid;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .clock-item {
+      grid-area: 1 / 1;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      font-size: clamp(22px, 3.2vw, 50px);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transition: opacity 0.8s ease-in-out;
+    }
+
+    .clock-item.hidden {
+      opacity: 0;
+    }
+
+    .clock-item.visible {
+      opacity: 1;
+    }
+
+    .bar-dynamic-area {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      min-width: 0;
+      position: relative;
+    }
+
+    .bar-message-view {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .marquee-track {
+      display: inline-block;
+      white-space: nowrap;
+      color: #ffd60a;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      font-size: clamp(22px, 3.3vw, 52px);
+      letter-spacing: 0.4px;
+      will-change: transform;
+      animation: scrollMessage 24s linear infinite;
+    }
+
+    @keyframes scrollMessage {
+      0% { transform: translateX(1%); }
+      100% { transform: translateX(-100%); }
+    }
+
+    .bar-arrival-view {
+      width: 100%;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2vw;
+    }
+
+    .bar-station {
+      color: #ffffff;
+      font-size: clamp(24px, 3.5vw, 56px);
+      white-space: nowrap;
+    }
+
+    .bar-eta {
+      display: flex;
+      align-items: baseline;
+      gap: 0.8vw;
+      color: #ffffff;
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
+    .bar-eta-num {
+      font-size: clamp(28px, 4.4vw, 70px);
+      line-height: 1;
+    }
+
+    .bar-eta-unit {
+      font-size: clamp(18px, 2.4vw, 38px);
+      line-height: 1;
+    }
+
+    /* SPLIT PANELS */
+    .panels-wrapper {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel {
+      flex: 1;
+      width: 100%;
+      background-color: #071d0f;
+      display: flex;
+      align-items: center;
+      padding: 0 6vw;
+    }
+
+    .divider-line {
+      width: 100%;
+      height: 4px;
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    /* UPPER PANEL (1st Train) */
+    .countdown-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3vw;
+    }
+
+    .dest-text {
+      color: #ffffff;
+      font-size: clamp(46px, 9.2vw, 150px);
+      line-height: 1.05;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .panel-eta {
+      display: flex;
+      align-items: baseline;
+      gap: 1.6vw;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .panel-eta-num {
+      font-size: clamp(56px, 12vw, 195px);
+      line-height: 1;
+    }
+
+    .panel-eta-unit {
+      font-size: clamp(24px, 3.8vw, 60px);
+      line-height: 1;
+    }
+
+    /* UPPER PANEL STATE B: Arrived */
+    .arrived-row {
+      width: 100%;
+      display: none;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6vw;
+    }
+
+    .platform-circle {
+      width: clamp(78px, 11vw, 165px);
+      height: clamp(78px, 11vw, 165px);
+      border-radius: 50%;
+      background-color: #009645;
+      border: clamp(5px, 0.7vw, 11px) solid #ffffff;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: clamp(46px, 7.2vw, 110px);
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .arrived-station-text {
+      color: #ffd60a;
+      font-size: clamp(46px, 9.2vw, 150px);
+      line-height: 1.05;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .arrived-station-text.is-white {
+      color: #ffffff;
+    }
+
+    /* LOWER PANEL (Single Row for 2nd/Last Train) */
+    .lower-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .lower-sub-row {
+      width: 100%;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 3vw;
+    }
+
+    .lower-dest {
+      color: #ffffff;
+      font-size: clamp(30px, 5.2vw, 84px);
+      line-height: 1.1;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .lower-eta {
+      display: flex;
+      align-items: baseline;
+      gap: 1.2vw;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .lower-eta-num {
+      font-size: clamp(34px, 6vw, 96px);
+      line-height: 1;
+      min-width: 1.1em;
+      text-align: right;
+    }
+
+    .lower-eta-unit {
+      font-size: clamp(20px, 3vw, 48px);
+      line-height: 1;
+      min-width: 2.3em;
+    }
+  </style>
+</head>
+<body>
+  <div class="screen" id="screen">
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="clock-wrapper">
+        <span class="clock-item visible" id="clock-time"></span>
+        <span class="clock-item hidden" id="clock-date"></span>
+      </div>
+      <div class="bar-dynamic-area">
+        <div class="bar-message-view" id="bar-message-view">
+          <div class="marquee-track" id="marquee-track">To facilitate Platform Screen Door upgrading works some doors will remain closed, please use other door for boarding and alighting.</div>
+        </div>
+        <div class="bar-arrival-view lta-font" id="bar-arrival-view">
+          <div class="bar-station">Tuas Link</div>
+          <div class="bar-eta">
+            <span class="bar-eta-num" id="bar-eta-num">3</span>
+            <span class="bar-eta-unit" id="bar-eta-unit">mins</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPLIT PANELS -->
+    <div class="panels-wrapper" id="panels-wrapper">
+      <!-- UPPER PANEL (1st Train: Tuas Link - 2 mins) -->
+      <div class="panel">
+        <!-- State A: Countdown -->
+        <div class="countdown-row lta-font" id="countdown-row">
+          <div class="dest-text" id="dest-text">Tuas Link</div>
+          <div class="panel-eta">
+            <span class="panel-eta-num" id="panel-eta-num">4</span>
+            <span class="panel-eta-unit" id="panel-eta-unit">mins</span>
+          </div>
+        </div>
+
+        <!-- State B: Arrived -->
+        <div class="arrived-row" id="arrived-row">
+          <div class="platform-circle arial-font">2</div>
+          <div class="arrived-station-text lta-font is-white" id="arrived-regular-text">Tuas Link</div>
+        </div>
+      </div>
+
+      <!-- DIVIDER LINE -->
+      <div class="divider-line"></div>
+
+      <!-- LOWER PANEL (Only 2nd Train: Last Train To Tuas Link - 3 mins) -->
+      <div class="panel">
+        <div class="lower-stack lta-font" id="lower-stack">
+          <div class="lower-sub-row" id="lower-row-1">
+            <div class="lower-dest" id="lower-dest-1">Last Train To Tuas Link</div>
+            <div class="lower-eta">
+              <span class="lower-eta-num" id="lower-eta-num-1">8</span>
+              <span class="lower-eta-unit" id="lower-eta-unit-1">mins</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Train ETAs in minutes (No 3rd train):
+    // Upper Panel: 2 mins -> 1 min -> Arriving (0 mins) -> Loops back to 2 mins
+    // Lower Panel: 3 mins -> 2 mins -> 1 min -> Loops back to 3 mins
+    let train1Mins = 4;
+    let train2Mins = 8;
+    let isUpperArrived = false;
+
+    // Live Real-Time Local Time & Date + crossfade every 3 seconds
+    const clockTime = document.getElementById("clock-time");
+    const clockDate = document.getElementById("clock-date");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let showDate = false;
+
+    function updateLiveClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
+
+      clockTime.textContent = `${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
+      clockDate.textContent = `${now.getDate()} ${months[now.getMonth()]}`;
+    }
+
+    updateLiveClock();
+    setInterval(updateLiveClock, 1000);
+
+    setInterval(() => {
+      showDate = !showDate;
+      clockTime.classList.toggle("visible", !showDate);
+      clockTime.classList.toggle("hidden", showDate);
+      clockDate.classList.toggle("visible", showDate);
+      clockDate.classList.toggle("hidden", !showDate);
+    }, 3000);
+
+    // Elements
+    const panelEtaNum = document.getElementById("panel-eta-num");
+    const panelEtaUnit = document.getElementById("panel-eta-unit");
+    const barEtaNum = document.getElementById("bar-eta-num");
+    const barEtaUnit = document.getElementById("bar-eta-unit");
+
+    const countdownRow = document.getElementById("countdown-row");
+    const arrivedRow = document.getElementById("arrived-row");
+    const arrivedRegularText = document.getElementById("arrived-regular-text");
+
+    const lowerEtaNum1 = document.getElementById("lower-eta-num-1");
+    const lowerEtaUnit1 = document.getElementById("lower-eta-unit-1");
+
+    function renderLowerRow() {
+      lowerEtaNum1.textContent = train2Mins;
+      lowerEtaUnit1.textContent = train2Mins === 1 ? "min" : "mins";
+    }
+
+    // Top bar: Midway through 24s marquee (at 12s), pause message, show "Tuas Link X mins", then resume
+    const barMessageView = document.getElementById("bar-message-view");
+    const barArrivalView = document.getElementById("bar-arrival-view");
+    const marqueeTrack = document.getElementById("marquee-track");
+    let topBarTimeout = null;
+    let resumeTimeout = null;
+
+    function scheduleMidwayTopBarSwitch() {
+      if (isUpperArrived) return;
+      topBarTimeout = setTimeout(() => {
+        if (isUpperArrived) return;
+        marqueeTrack.style.animationPlayState = "paused";
+        barMessageView.style.display = "none";
+        barArrivalView.style.display = "flex";
+
+        resumeTimeout = setTimeout(() => {
+          if (isUpperArrived) return;
+          barArrivalView.style.display = "none";
+          barMessageView.style.display = "flex";
+          marqueeTrack.style.animationPlayState = "running";
+          scheduleMidwayTopBarSwitch();
+        }, 4000);
+      }, 12000);
+    }
+
+    scheduleMidwayTopBarSwitch();
+
+    // Blink "Tuas Link" between yellow and white on arriving
+    let colorToggleInterval = null;
+
+    function startArrivedBlink() {
+      if (colorToggleInterval) clearInterval(colorToggleInterval);
+      let isWhite = true;
+      arrivedRegularText.classList.add("is-white");
+
+      colorToggleInterval = setInterval(() => {
+        isWhite = !isWhite;
+        arrivedRegularText.classList.toggle("is-white", isWhite);
+      }, 1500);
+    }
+
+    function stopArrivedBlink() {
+      if (colorToggleInterval) {
+        clearInterval(colorToggleInterval);
+        colorToggleInterval = null;
+      }
+      arrivedRegularText.classList.add("is-white");
+    }
+
+    setInterval(() => {
+      train1Mins -= 1;
+      train2Mins -= 1;
+
+      if (train1Mins < 0) {
+        resetToInitialLoop();
+        return;
+      }
+
+      if (train1Mins >= 1) {
+        isUpperArrived = false;
+        stopArrivedBlink();
+        arrivedRow.style.display = "none";
+        countdownRow.style.display = "flex";
+
+        panelEtaNum.textContent = train1Mins;
+        panelEtaUnit.textContent = train1Mins === 1 ? "min" : "mins";
+        barEtaNum.textContent = train1Mins;
+        barEtaUnit.textContent = train1Mins === 1 ? "min" : "mins";
+
+        if (!topBarTimeout) scheduleMidwayTopBarSwitch();
+      } else if (train1Mins === 0) {
+        isUpperArrived = true;
+        clearTimeout(topBarTimeout);
+        clearTimeout(resumeTimeout);
+        topBarTimeout = null;
+
+        barArrivalView.style.display = "none";
+        barMessageView.style.display = "flex";
+        marqueeTrack.style.animationPlayState = "running";
+
+        countdownRow.style.display = "none";
+        arrivedRow.style.display = "flex";
+
+        startArrivedBlink();
+      }
+
+      renderLowerRow();
+    }, 60000);
+  </script>
+</body>
+</html>

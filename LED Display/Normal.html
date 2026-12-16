@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSEWL Overhead RATIS — Alternating WB & EB (Independent ETAs)</title>
+  <style>
+    :root {
+      --casing: #1b1d20;
+      --casing-highlight: #32363d;
+      --screen-bg: #08090a;
+      --led-green: #2cff4b;
+      --led-red: #ff351c;
+      --led-yellow: #ffd000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: #121417;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, Helvetica, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .outer-frame {
+      width: 100vw;
+      background: linear-gradient(180deg, #25282d 0%, var(--casing) 14%, var(--casing) 86%, #121316 100%);
+      border-top: clamp(10px, 1.4vw, 20px) solid #1f2226;
+      border-bottom: clamp(10px, 1.4vw, 20px) solid #1f2226;
+      border-left: clamp(10px, 1.4vw, 24px) solid #1f2226;
+      border-right: clamp(10px, 1.4vw, 24px) solid #1f2226;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.75),
+        inset 0 0 0 2px var(--casing-highlight),
+        inset 0 0 22px rgba(0, 0, 0, 0.85);
+      padding: clamp(10px, 1.4vw, 18px) clamp(14px, 1.8vw, 26px);
+      position: relative;
+      user-select: none;
+    }
+
+    .bolt {
+      position: absolute;
+      width: clamp(8px, 0.9vw, 14px);
+      height: clamp(8px, 0.9vw, 14px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #555b65, #181a1e);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    .bolt.tl { top: 6px; left: 6px; }
+    .bolt.tr { top: 6px; right: 6px; }
+    .bolt.bl { bottom: 6px; left: 6px; }
+    .bolt.br { bottom: 6px; right: 6px; }
+
+    .led-panel {
+      width: 100%;
+      background-color: var(--screen-bg);
+      border: 4px solid #040405;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.95);
+      padding: clamp(10px, 1.5vw, 20px) clamp(16px, 2.4vw, 36px);
+      overflow: hidden;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1.1px, transparent 0);
+      background-size: 4px 4px;
+    }
+
+    .top-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: clamp(24px, 4.5vw, 80px);
+      align-items: baseline;
+      padding-bottom: clamp(8px, 1.1vw, 16px);
+      margin-bottom: clamp(8px, 1.1vw, 16px);
+      border-bottom: 2px solid rgba(255, 208, 0, 0.35);
+    }
+
+    .train-slot {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      min-height: 1.2em;
+    }
+
+    .train-slot.first { font-size: clamp(22px, 3.6vw, 54px); }
+    .train-slot.second { font-size: clamp(19px, 3.0vw, 45px); }
+
+    .state-green .train-slot {
+      color: var(--led-green);
+      text-shadow: 0 0 10px rgba(44, 255, 75, 0.45);
+    }
+
+    .state-red .train-slot {
+      color: var(--led-red);
+      text-shadow: 0 0 10px rgba(255, 53, 28, 0.45);
+    }
+
+    .blink {
+      color: var(--led-red) !important;
+      text-shadow: 0 0 10px rgba(255, 53, 28, 0.45) !important;
+      animation: ledBlink 0.9s steps(1, end) infinite;
+    }
+
+    @keyframes ledBlink {
+      0%, 55% { opacity: 1; }
+      56%, 100% { opacity: 0; }
+    }
+
+    .bottom-row {
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      color: var(--led-yellow);
+      text-shadow: 0 0 10px rgba(255, 208, 0, 0.4);
+      font-size: clamp(22px, 3.6vw, 54px);
+      font-weight: 700;
+      letter-spacing: 0.015em;
+    }
+
+    .ticker-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marquee 40s linear infinite;
+    }
+
+    @keyframes marquee {
+      0%   { transform: translateX(-32.5%); }
+      100% { transform: translateX(-100%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="outer-frame">
+    <div class="bolt tl"></div><div class="bolt tr"></div><div class="bolt bl"></div><div class="bolt br"></div>
+    <div class="led-panel state-green" id="ledPanel">
+      <div class="top-row">
+        <div class="train-slot first"><span id="dest1">Tuas Link</span><span id="eta1">5 mins</span></div>
+        <div class="train-slot second"><span id="dest2">Joo Koon</span><span id="eta2">9 mins</span></div>
+      </div>
+      <div class="bottom-row">
+        <div class="ticker-track">To facilitate Platform Screen Door upgrading works some doors will remain closed, please use other door for boarding and alighting.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const phases = [
+      { eta1: "12 mins", eta2: "16 mins", isArrived: false },
+      { eta1: "11 mins", eta2: "15 mins", isArrived: false },
+      { eta1: "10 mins", eta2: "14 mins", isArrived: false },
+      { eta1: "9 mins",  eta2: "13 mins", isArrived: false },
+      { eta1: "8 mins",  eta2: "12 mins", isArrived: false },
+      { eta1: "7 mins",  eta2: "11 mins", isArrived: false },
+      { eta1: "6 mins",  eta2: "10 mins", isArrived: false },
+      { eta1: "5 mins",  eta2: "9 mins",  isArrived: false },
+      { eta1: "4 mins",  eta2: "8 mins",  isArrived: false },
+      { eta1: "3 mins",  eta2: "7 mins",  isArrived: false },
+      { eta1: "2 mins",  eta2: "6 mins",  isArrived: false },
+      { eta1: "1 min",   eta2: "5 mins",  isArrived: false },
+      { eta1: "Arrived", eta2: "4 mins",  isArrived: true  }
+    ];
+
+    // Independent ETAs: Westbound starts at "5 mins" (index 7), Eastbound starts at "3 mins" (index 9)
+    let wbIndex = 7;
+    let ebIndex = 9;
+    let showingEastbound = false;
+
+    const ledPanel = document.getElementById("ledPanel");
+    const dest1El = document.getElementById("dest1");
+    const eta1El = document.getElementById("eta1");
+    const dest2El = document.getElementById("dest2");
+    const eta2El = document.getElementById("eta2");
+
+    function render() {
+      const p = showingEastbound ? phases[ebIndex] : phases[wbIndex];
+
+      ledPanel.classList.toggle("state-red", showingEastbound);
+      ledPanel.classList.toggle("state-green", !showingEastbound);
+
+      dest1El.textContent = showingEastbound ? "Pasir Ris" : "Tuas Link";
+      eta1El.textContent = p.eta1;
+      eta1El.classList.toggle("blink", p.isArrived);
+
+      dest2El.textContent = showingEastbound ? "Pasir Ris" : "Tuas Link";
+      eta2El.textContent = p.eta2;
+    }
+
+    render();
+
+    // Alternate between Westbound and Eastbound every 5 seconds
+    setInterval(() => {
+      showingEastbound = !showingEastbound;
+      render();
+    }, 5000);
+
+    // Step both independent ETA counters every 30 seconds
+    setInterval(() => {
+      wbIndex = (wbIndex + 1) % phases.length;
+      ebIndex = (ebIndex + 1) % phases.length;
+      render();
+    }, 60000);
+  </script>
+</body>
+</html>

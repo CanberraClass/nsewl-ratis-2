@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RATIS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Full Screen Monitor Container */
+    .ratis-screen {
+      width: 100vw;
+      height: 100vh;
+      background-color: #023b02;
+      border: 1.2vmin solid #000000;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* EWL Green Circle Terminus Badge (2) */
+    .terminus-circle {
+      border-radius: 50%;
+      background-color: #009645;
+      border: 1vmin solid #ffffff;
+      color: #ffffff;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0.6vmin 1.6vmin rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+    }
+
+    /* --- VIEW 3: Split Platform Arrival Screen (2 mins -> 1 min) --- */
+    .split-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Black Header Bar */
+    .top-bar {
+      background-color: #000000;
+      color: #ffffff;
+      height: 12vh;
+      display: flex;
+      align-items: center;
+      padding: 0 2.5vw;
+      gap: 2.5vw;
+    }
+
+    /* Left Side: RATiS 2017 Smooth In-Place Clock/Date Cross-Fade */
+    .datetime-stack {
+      display: grid;
+      align-items: center;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .datetime-layer {
+      grid-area: 1 / 1;
+      font-size: 6.5vmin;
+      font-weight: bold;
+      letter-spacing: -0.1vmin;
+      white-space: nowrap;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      background-size: 100% 100%;
+    }
+
+    /* Right of Clock: Dynamic Area */
+    .top-dynamic-area {
+      flex: 1;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Phase A: 20s Slow Scrolling Message */
+    .scroll-phase {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .scroll-text {
+      display: inline-block;
+      white-space: nowrap;
+      font-size: 6.5vmin;
+      font-weight: bold;
+      color: #d4ff1e;
+      padding-left: 100%;
+      animation: message-scroll 30s linear forwards;
+      animation-play-state: running;
+    }
+
+    @keyframes message-scroll {
+      0% {
+        transform: translateX(0%);
+      }
+      100% {
+        transform: translateX(-100%);
+      }
+    }
+
+    /* Phase B: Midway Split ("Joo Koon" beside clock + "2 mins" / "1 min" on far right) */
+    .station-phase {
+      width: 100%;
+      height: 100%;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .top-dest {
+      font-size: 7.2vmin;
+      font-weight: bold;
+      letter-spacing: -0.15vmin;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .top-mins {
+      display: flex;
+      align-items: baseline;
+      gap: 0.8vw;
+      font-weight: bold;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .top-mins .num {
+      font-size: 7.8vmin;
+    }
+
+    .top-mins .unit {
+      font-size: 4.5vmin;
+    }
+
+    /* Middle Section */
+    .mid-section {
+      flex: 1.45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5vh 3.5vw 1.5vh 3vw;
+      gap: 2.5vw;
+    }
+
+    .mid-section .terminus-circle {
+      width: 31vmin;
+      height: 31vmin;
+      font-size: 21vmin;
+    }
+
+    .mid-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.05;
+    }
+
+    .mid-text div {
+      color: #ffffff;
+      font-size: 11.2vmin;
+      font-weight: bold;
+      letter-spacing: -0.2vmin;
+      white-space: nowrap;
+    }
+
+    /* Yellow Divider & Sub-header */
+    .divider-area {
+      border-top: 0.45vmin solid #d4ff1e;
+      margin: 0 2vw;
+      padding: 1vh 1.2vw 0 1.2vw;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Vertical yellow tick on left edge */
+    .divider-area::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0.45vmin;
+      height: 4vh;
+      background-color: #d4ff1e;
+    }
+
+    .plat-label {
+      color: #d4ff1e;
+      font-size: 4.2vmin;
+      font-weight: bold;
+      width: 36%;
+      padding-left: 1vw;
+    }
+
+    .arriving-label {
+      color: #d4ff1e;
+      font-size: 4.2vmin;
+      font-weight: bold;
+    }
+
+    /* Bottom Large Countdown */
+    .bottom-countdown {
+      flex: 0.85;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #ffffff;
+      font-size: 14.5vmin;
+      font-weight: bold;
+      padding: 1vh 0 2vh 0;
+      letter-spacing: -0.2vmin;
+    }
+
+    /* --- VIEW 1 & 2: Full Screen Arriving Alert --- */
+    .full-alert {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 3vh 3vw;
+      gap: 2vh;
+      line-height: 1.06;
+    }
+
+    .full-alert .terminus-circle {
+      width: 40vmin;
+      height: 40vmin;
+      font-size: 27vmin;
+      border-width: 1.2vmin;
+    }
+
+    .full-alert .bottom-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .full-alert .line-1 {
+      color: #ffffff;
+      font-size: 12.5vmin;
+      font-weight: bold;
+      letter-spacing: -0.15vmin;
+    }
+
+    .full-alert .line-2 {
+      color: #d4ff1e;
+      font-size: 13vmin;
+      font-weight: bold;
+      letter-spacing: -0.15vmin;
+    }
+
+    .full-alert.all-white .line-2 {
+      color: #ffffff;
+    }
+
+    /* --- VIEW 4: Black Screen + Top Bar (10s) -> Blank Black Screen (2s) -> Dark-Green TSE --- */
+    .tse-view {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      background-color: #000000;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Switches back to dark green RATIS background when "Train Service Ended" displays */
+    .tse-view.green-ended {
+      background-color: #023b02;
+    }
+
+    .tse-body {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+      padding: 0 2vw;
+    }
+
+    .ended-text {
+      display: none;
+      color: #bfff00;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      font-size: clamp(102px, 12.5vmin, 208px);
+      text-align: center;
+      white-space: nowrap;
+      letter-spacing: -0.5px;
+      padding: 0 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="ratisScreen" class="ratis-screen">
+
+    <!-- Step 1 & 2 (2 mins for 20s -> 1 min for 20s): Split Platform Arrival Screen -->
+    <div id="splitView" class="split-view">
+      <div class="top-bar">
+        <div class="datetime-stack">
+          <div id="timeText" class="datetime-layer">05:41 AM</div>
+          <div id="dateText" class="datetime-layer">16 Dec</div>
+        </div>
+
+        <div class="top-dynamic-area">
+          <div id="scrollPhase" class="scroll-phase">
+            <div id="scrollText" class="scroll-text">
+              To facilitate Platform Screen Door upgrading works some doors will remain closed, please use other door for boarding and alighting.
+            </div>
+          </div>
+
+          <div id="stationPhase" class="station-phase">
+            <div class="top-dest">Pasir Ris</div>
+            <div class="top-mins" id="topMins">
+              <span class="num">2</span>
+              <span class="unit">mins</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mid-section">
+        <div class="terminus-circle">1</div>
+        <div class="mid-text">
+          <div>Last Train to</div>
+          <div>Pasir Ris</div>
+        </div>
+      </div>
+
+      <div class="divider-area">
+        <div class="plat-label">Platform A</div>
+        <div class="arriving-label">Arriving In</div>
+      </div>
+
+      <div class="bottom-countdown" id="bottomCountdown">2 mins</div>
+    </div>
+
+    <!-- Step 3 (20 sec): Full-Screen Arriving Alert -->
+    <div id="fullAlert" class="full-alert all-white">
+      <div class="terminus-circle">1</div>
+      <div class="bottom-text">
+        <div class="line-1">Last Train to</div>
+        <div class="line-2">Pasir Ris</div>
+      </div>
+    </div>
+
+    <!-- Step 4, 5 & 6: Black Screen + Top Bar (10s) -> Blank Black Screen (2s) -> Dark-Green Train Service Ended -->
+    <div id="tseView" class="tse-view">
+      <div id="tseTopBar" class="top-bar">
+        <div class="datetime-stack">
+          <div id="tseTimeText" class="datetime-layer">05:41 AM</div>
+          <div id="tseDateText" class="datetime-layer">16 Dec</div>
+        </div>
+
+        <div class="top-dynamic-area">
+          <div id="tseScrollPhase" class="scroll-phase">
+            <div id="tseScrollText" class="scroll-text">
+              To facilitate Platform Screen Door upgrading works some doors will remain closed, please use other door for boarding and alighting.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tse-body">
+        <div id="endedText" class="ended-text">Train Service Ended</div>
+      </div>
+    </div>
+
+  </div>
+
+
+<script>
+    const splitView = document.getElementById('splitView');
+    const fullAlert = document.getElementById('fullAlert');
+    const tseView = document.getElementById('tseView');
+
+    const topMins = document.getElementById('topMins');
+    const bottomCountdown = document.getElementById('bottomCountdown');
+
+    const timeText = document.getElementById('timeText');
+    const dateText = document.getElementById('dateText');
+    const tseTimeText = document.getElementById('tseTimeText');
+    const tseDateText = document.getElementById('tseDateText');
+
+    const scrollPhase = document.getElementById('scrollPhase');
+    const scrollText = document.getElementById('scrollText');
+    const stationPhase = document.getElementById('stationPhase');
+
+    const tseTopBar = document.getElementById('tseTopBar');
+    const tseScrollText = document.getElementById('tseScrollText');
+    const endedText = document.getElementById('endedText');
+
+    // --- AUDIO SETUP (Auto-detects <html_name>) ---
+    const path = window.location.pathname;
+    const rawFile = path.substring(path.lastIndexOf('/') + 1);
+    const htmlName = decodeURIComponent(rawFile.replace(/\.html?$/i, '')) || 'RATIS';
+
+    const countdownAudio = new Audio(encodeURI(`assets/LAST PSR ARR.wav`));
+    const arrivedAudio = new Audio(encodeURI(`assets/LAST PSR.wav`));
+    const closingAudio = new Audio(encodeURI("assets/NO PSR.wav"));
+    countdownAudio.preload = "auto";
+    arrivedAudio.preload = "auto";
+    closingAudio.preload = "auto";
+
+    let activeAudio = countdownAudio;
+    let audioUnlocked = false;
+    let arrivedRepeatTimeout = null;
+    let closingLoopInterval = null;
+    let isArrived = false;
+    let isServiceEnded = false;
+
+    const audioHint = document.createElement("div");
+    audioHint.textContent = "Click anywhere to enable audio";
+    Object.assign(audioHint.style, {
+      position: "fixed",
+      bottom: "14px",
+      right: "18px",
+      background: "rgba(0, 0, 0, 0.75)",
+      color: "#ffd60a",
+      padding: "8px 14px",
+      borderRadius: "6px",
+      fontSize: "14px",
+      fontFamily: "Arial, sans-serif",
+      zIndex: "9999",
+      cursor: "pointer"
+    });
+
+    function playAudioSafely(audioObj) {
+      if (!audioObj) return;
+      audioObj.pause();
+      audioObj.currentTime = 0;
+      const playPromise = audioObj.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            audioUnlocked = true;
+            if (audioHint.parentNode) audioHint.remove();
+          })
+          .catch(() => {
+            if (!audioHint.parentNode) document.body.appendChild(audioHint);
+          });
+      }
+    }
+
+    function unlockAudio() {
+      if (!audioUnlocked && activeAudio) {
+        playAudioSafely(activeAudio);
+      }
+    }
+
+    document.addEventListener("pointerdown", unlockAudio);
+    document.addEventListener("keydown", unlockAudio);
+
+    // Repeat "assets/<html_name>.wav" with a 10-second gap after each play finishes
+    arrivedAudio.addEventListener("ended", () => {
+      if (!isArrived || isServiceEnded) return;
+      clearTimeout(arrivedRepeatTimeout);
+      arrivedRepeatTimeout = setTimeout(() => {
+        if (isArrived && !isServiceEnded) {
+          playAudioSafely(arrivedAudio);
+        }
+      }, 10000);
+    });
+
+    // Start countdown audio immediately on load
+    playAudioSafely(countdownAudio);
+    // ----------------------------------------------
+
+    let isWhite = true;
+    let cycleTimers = [];
+
+    function updateClockAndDate() {
+      const now = new Date();
+
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const hoursStr = String(hours).padStart(2, '0');
+      const formattedTime = `${hoursStr}:${minutes} ${ampm}`;
+
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = months[now.getMonth()];
+      const formattedDate = `${day} ${month}`;
+
+      timeText.textContent = formattedTime;
+      dateText.textContent = formattedDate;
+      tseTimeText.textContent = formattedTime;
+      tseDateText.textContent = formattedDate;
+    }
+
+    updateClockAndDate();
+    setInterval(updateClockAndDate, 1000);
+
+    // RATiS 2017 Uniform Cross-Fade
+    let blend = 0;
+    let targetBlend = 0;
+    let lastFrameTime = performance.now();
+    const fadeDuration = 900;
+
+    function animateClockFade(now) {
+      const dt = now - lastFrameTime;
+      lastFrameTime = now;
+
+      if (blend !== targetBlend) {
+        const step = dt / fadeDuration;
+        if (blend < targetBlend) {
+          blend = Math.min(1, blend + step);
+        } else {
+          blend = Math.max(0, blend - step);
+        }
+      }
+
+      const eased = blend * blend * (3 - 2 * blend);
+      const timeAlpha = (1 - eased).toFixed(3);
+      const dateAlpha = eased.toFixed(3);
+
+      const timeGrad = `linear-gradient(rgba(255, 255, 255, ${timeAlpha}), rgba(255, 255, 255, ${timeAlpha}))`;
+      const dateGrad = `linear-gradient(rgba(255, 255, 255, ${dateAlpha}), rgba(255, 255, 255, ${dateAlpha}))`;
+
+      timeText.style.backgroundImage = timeGrad;
+      dateText.style.backgroundImage = dateGrad;
+      tseTimeText.style.backgroundImage = timeGrad;
+      tseDateText.style.backgroundImage = dateGrad;
+
+      requestAnimationFrame(animateClockFade);
+    }
+
+    requestAnimationFrame(animateClockFade);
+
+    setInterval(() => {
+      targetBlend = targetBlend === 0 ? 1 : 0;
+    }, 4000);
+
+    // 20s Scroll Cycle with Midway Destination + Time Interruption
+    function startTopBarCycle() {
+      cycleTimers.forEach(t => clearTimeout(t));
+      cycleTimers = [];
+
+      stationPhase.style.display = 'none';
+      scrollPhase.style.display = 'flex';
+      scrollText.style.animation = 'none';
+      void scrollText.offsetWidth;
+      scrollText.style.animation = 'message-scroll 30s linear forwards';
+      scrollText.style.animationPlayState = 'running';
+
+      // Midway at 8.5s: pause scroll & show destination + current mins for 3s
+      cycleTimers.push(setTimeout(() => {
+        scrollText.style.animationPlayState = 'paused';
+        scrollPhase.style.display = 'none';
+        stationPhase.style.display = 'flex';
+      }, 8500));
+
+      // At 11.5s: resume scrolling the rest of the message
+      cycleTimers.push(setTimeout(() => {
+        stationPhase.style.display = 'none';
+        scrollPhase.style.display = 'flex';
+        scrollText.style.animationPlayState = 'running';
+      }, 11500));
+    }
+
+    // Step 1 (0s - 30s): Start at "2 mins"
+    startTopBarCycle();
+
+    // Step 2 (At 30s): Update from "2 mins" to "1 min" & re-trigger "<html_name> ARR.wav"
+    setTimeout(() => {
+      topMins.innerHTML = '<span class="num">1</span><span class="unit">min</span>';
+      bottomCountdown.textContent = '1 min';
+      startTopBarCycle();
+
+      activeAudio = countdownAudio;
+      playAudioSafely(countdownAudio);
+
+      // Step 3 (At 50s — after 20s of 1 min): Switch to Arriving screen & play "<html_name>.wav" (repeats every 10s after ending)
+      setTimeout(() => {
+        isArrived = true;
+        cycleTimers.forEach(t => clearTimeout(t));
+        splitView.style.display = 'none';
+        fullAlert.style.display = 'flex';
+
+        countdownAudio.pause();
+        countdownAudio.currentTime = 0;
+        activeAudio = arrivedAudio;
+        playAudioSafely(arrivedAudio);
+
+        const arrivingFlash = setInterval(() => {
+          isWhite = !isWhite;
+          fullAlert.classList.toggle('all-white', isWhite);
+        }, 1000);
+
+        // Step 4 (At 70s — after 20s of Arriving): Black screen with top bar for 10 seconds
+        setTimeout(() => {
+          isServiceEnded = true;
+          clearInterval(arrivingFlash);
+          clearTimeout(arrivedRepeatTimeout);
+
+          arrivedAudio.pause();
+          arrivedAudio.currentTime = 0;
+          activeAudio = null;
+
+          fullAlert.style.display = 'none';
+          tseView.style.display = 'flex';
+
+          tseScrollText.style.animation = 'none';
+          void tseScrollText.offsetWidth;
+          tseScrollText.style.animation = 'message-scroll 30s linear forwards';
+
+          // Step 5 (At 80s — after 10s): Hide top bar for a blank black screen for 2 seconds
+          setTimeout(() => {
+            tseTopBar.style.display = 'none';
+
+            // Step 6 (At 82s — after 2s of blank black screen): Switch back to dark-green RATIS screen & show "Train Service Ended" + loop CLOSING.wav 3 times every 30s
+            setTimeout(() => {
+              tseView.classList.add('green-ended');
+              endedText.style.display = 'block';
+
+              let closingPlayCount = 1;
+              activeAudio = closingAudio;
+              playAudioSafely(closingAudio);
+
+              closingLoopInterval = setInterval(() => {
+                closingPlayCount += 1;
+                if (closingPlayCount <= 3) {
+                  playAudioSafely(closingAudio);
+                } else {
+                  clearInterval(closingLoopInterval);
+                  activeAudio = null;
+                }
+              }, 30000);
+            }, 2000);
+
+          }, 10000);
+
+        }, 20000);
+      }, 20000);
+    }, 60000);
+</script>
+</body>
+</html>

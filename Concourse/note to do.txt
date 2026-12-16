@@ -1,0 +1,56 @@
+    document.getElementById("pasir1Dest").classList;
+    document.getElementById("pasir1Time").innerHTML = `<div class="status-arrived">Arrived</div>`;
+    document.getElementById("pasir2Time").innerHTML = `<span class="time-num">3</span><span class="time-unit">mins</span>`;
+
+    const platBRow1 = document.getElementById("platBRow1");
+    const platBRow2 = document.getElementById("platBRow2");
+
+    platBRow1.innerHTML = `
+      <div class="dest-left">
+        <div class="ewl-num-badge">2</div>
+        <div id="tuas1Dest" class="dest-text">Tuas Link</div>
+      </div>
+      <div id="tuas1Time" class="time-right">
+        <span class="time-num">1</span>
+        <span class="time-unit">min</span>
+      </div>
+    `;
+
+    platBRow2.innerHTML = `
+      <div class="dest-left">
+        <div class="ewl-num-badge">2</div>
+        <div class="dest-text">Tuas Link</div>
+      </div>
+      <div id="tuas2Time" class="time-right">
+        <span class="time-num">4</span>
+        <span class="time-unit">mins</span>
+      </div>
+    `;
+
+      document.getElementById("platARow1").innerHTML = `
+        <div class="dest-left">
+          <div class="ewl-num-badge">1</div>
+          <div class="dest-text">Pasir Ris</div>
+        </div>
+        <div class="time-right">
+          <span class="time-num">2</span>
+          <span class="time-unit">mins</span>
+        </div>
+      `;
+
+      document.getElementById("platARow2").innerHTML = `
+        <div class="dest-left">
+          <div class="ewl-num-badge">1</div>
+          <div class="dest-text">Pasir Ris</div>
+        </div>
+        <div class="time-right">
+          <span class="time-num">5</span>
+          <span class="time-unit">mins</span>
+        </div>
+      `;
+
+      document.getElementById("tuas1Dest").classList;
+      document.getElementById("tuas1Time").innerHTML = `<div class="status-arrived">Arrived</div>`;
+      document.getElementById("tuas2Time").innerHTML = `<span class="time-num">3</span><span class="time-unit">mins</span>`;
+
+    setTimeout(() => {}, 20000);

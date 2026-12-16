@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RATiS — Tuas Link</title>
+  <style>
+    @font-face {
+      font-family: "LTA Identity Typeface";
+      src: url("LTA Identity Typeface 2.ttf") format("truetype"),
+           url("LTAIdentityTypeface.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background-color: #071d0f; color: #ffffff; font-family: Arial, Helvetica, sans-serif; overflow: hidden; user-select: none; }
+    .lta-font { font-family: "LTA Identity Typeface", Arial, sans-serif; font-weight: normal; }
+    .arial-font { font-family: Arial, Helvetica, sans-serif; }
+
+    .screen { width: 100%; height: 100%; display: flex; flex-direction: column; background-color: #071d0f; }
+
+    /* TOP BAR */
+    .top-bar { width: 100%; height: 13vh; background-color: #030e07; border-bottom: 3px solid #133b21; display: flex; align-items: center; padding: 0 3.5vw; gap: 2.8vw; flex-shrink: 0; }
+    .clock-wrapper { position: relative; display: inline-grid; align-items: center; flex-shrink: 0; }
+    .clock-item { grid-area: 1 / 1; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: clamp(22px, 3.2vw, 50px); font-variant-numeric: tabular-nums; white-space: nowrap; transition: opacity 0.8s ease-in-out; }
+    .clock-item.hidden { opacity: 0; }
+    .clock-item.visible { opacity: 1; }
+    .bar-dynamic-area { flex: 1; height: 100%; display: flex; align-items: center; overflow: hidden; min-width: 0; position: relative; }
+    .bar-message-view { width: 100%; height: 100%; display: flex; align-items: center; overflow: hidden; position: relative; }
+    .marquee-track { display: inline-block; white-space: nowrap; color: #ffd60a; font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: clamp(22px, 3.3vw, 52px); letter-spacing: 0.4px; will-change: transform; animation: scrollMessage 24s linear infinite; }
+    @keyframes scrollMessage { 0% { transform: translateX(1%); } 100% { transform: translateX(-100%); } }
+    .bar-arrival-view { width: 100%; display: none; align-items: center; justify-content: space-between; gap: 2vw; }
+    .bar-station { color: #ffffff; font-size: clamp(24px, 3.5vw, 56px); white-space: nowrap; }
+    .bar-eta { display: flex; align-items: baseline; gap: 0.8vw; color: #ffffff; white-space: nowrap; margin-left: auto; }
+    .bar-eta-num { font-size: clamp(28px, 4.4vw, 70px); line-height: 1; }
+    .bar-eta-unit { font-size: clamp(18px, 2.4vw, 38px); line-height: 1; }
+
+    /* SPLIT PANELS */
+    .panels-wrapper { flex: 1; width: 100%; display: flex; flex-direction: column; }
+    .panel { flex: 1; width: 100%; background-color: #071d0f; display: flex; align-items: center; padding: 0 6vw; }
+    .divider-line { width: 100%; height: 4px; background-color: #ffffff; flex-shrink: 0; }
+
+    /* UPPER PANEL STATE A: Countdown (2 mins / 1 min) */
+    .countdown-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 3vw; }
+    .dest-text { color: #ffffff; font-size: clamp(40px, 8.2vw, 132px); line-height: 1.05; letter-spacing: 0.5px; white-space: nowrap; }
+    .panel-eta { display: flex; align-items: baseline; gap: 1.6vw; color: #ffffff; white-space: nowrap; }
+    .panel-eta-num { font-size: clamp(50px, 11vw, 175px); line-height: 1; }
+    .panel-eta-unit { font-size: clamp(22px, 3.6vw, 56px); line-height: 1; }
+
+    /* UPPER PANEL STATE B: Arrived */
+    .arrived-row { width: 100%; display: none; align-items: center; justify-content: flex-start; gap: 6vw; }
+    .platform-circle {
+      width: clamp(78px, 11vw, 165px);
+      height: clamp(78px, 11vw, 165px);
+      border-radius: 50%;
+      background-color: #009645;
+      border: clamp(5px, 0.7vw, 11px) solid #ffffff;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: clamp(46px, 7.2vw, 110px);
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .arrived-text-stack { display: flex; flex-direction: column; justify-content: center; gap: 0.8vh; line-height: 1.06; letter-spacing: 0.5px; white-space: nowrap; }
+    .arrived-line-top { color: #ffffff; font-size: clamp(34px, 6.2vw, 98px); }
+    .arrived-line-bottom { color: #ffd60a; font-size: clamp(34px, 6.2vw, 98px); }
+    .arrived-line-bottom.is-white { color: #ffffff; }
+
+    /* BLACK BLANK STATE BELOW TOP BAR BEFORE TSE */
+    .screen.blackout {
+      background-color: #000000;
+    }
+
+    /* TRAIN SERVICE ENDED VIEW */
+    .ended-view {
+      flex: 1;
+      width: 100%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background-color: #071d0f;
+    }
+
+    .ended-text {
+      color: #bfff00;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      font-size: clamp(130px, 7.5vw, 208px);
+      text-align: center;
+      white-space: nowrap;
+      letter-spacing: -0.5px;
+      padding: 0 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="screen" id="screen">
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="clock-wrapper">
+        <span class="clock-item visible" id="clock-time"></span>
+        <span class="clock-item hidden" id="clock-date"></span>
+      </div>
+
+      <div class="bar-dynamic-area">
+        <div class="bar-message-view" id="bar-message-view">
+          <div class="marquee-track" id="marquee-track">To facilitate Platform Screen Door upgrading works some doors will remain closed, please use other door for boarding and alighting.</div>
+        </div>
+
+        <div class="bar-arrival-view lta-font" id="bar-arrival-view">
+          <div class="bar-station">Tuas Link</div>
+          <div class="bar-eta">
+            <span class="bar-eta-num" id="bar-eta-num">4</span>
+            <span class="bar-eta-unit" id="bar-eta-unit">mins</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPLIT PANELS -->
+    <div class="panels-wrapper">
+      <!-- UPPER PANEL -->
+      <div class="panel">
+        <!-- State A: Countdown (2 mins / 1 min) -->
+        <div class="countdown-row lta-font" id="countdown-row">
+          <div class="dest-text" id="dest-text">Tuas Link</div>
+          <div class="panel-eta">
+            <span class="panel-eta-num" id="panel-eta-num">4</span>
+            <span class="panel-eta-unit" id="panel-eta-unit">mins</span>
+          </div>
+        </div>
+
+        <!-- State B: Arrived -->
+        <div class="arrived-row" id="arrived-row">
+          <div class="platform-circle arial-font">2</div>
+          <div class="arrived-text-stack lta-font">
+            <div class="arrived-line-top">Last Train To</div>
+            <div class="arrived-line-bottom is-white" id="arrived-line-bottom">Tuas Link</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIVIDER LINE -->
+      <div class="divider-line"></div>
+
+      <!-- LOWER PANEL (Empty) -->
+      <div class="panel"></div>
+    </div>
+
+    <!-- TRAIN SERVICE ENDED VIEW -->
+    <div class="ended-view" id="ended-view">
+      <div class="ended-text">Train Service Ended</div>
+    </div>
+  </div>
+  <script>
+    // Audio Announcements:
+    // - "assets/LAST TLK ARR.wav" starts at 2 mins and re-triggers at 1 min
+    // - "assets/LAST TLK.wav" plays on Arrived and repeats with a 10s gap
+    // - "assets/CLOSING.wav" loops 3 times every 30 seconds on Train Service Ended, then stops
+    const countdownAudio = new Audio(encodeURI("assets/LAST TLK ARR.wav"));
+    const arrivedAudio = new Audio(encodeURI("assets/LAST TLK.wav"));
+    const closingAudio = new Audio(encodeURI("assets/CLOSING.wav"));
+    countdownAudio.preload = "auto";
+    arrivedAudio.preload = "auto";
+    closingAudio.preload = "auto";
+
+    let activeAudio = countdownAudio;
+    let audioUnlocked = false;
+    let arrivedRepeatTimeout = null;
+    let closingLoopInterval = null;
+    let isArrived = false;
+    let isServiceEnded = false;
+
+    const audioHint = document.createElement("div");
+    audioHint.textContent = "Click anywhere to enable audio";
+    Object.assign(audioHint.style, {
+      position: "fixed",
+      bottom: "14px",
+      right: "18px",
+      background: "rgba(0, 0, 0, 0.75)",
+      color: "#ffd60a",
+      padding: "8px 14px",
+      borderRadius: "6px",
+      fontSize: "14px",
+      fontFamily: "Arial, sans-serif",
+      zIndex: "9999",
+      cursor: "pointer"
+    });
+
+    function playAudioSafely(audioObj) {
+      if (!audioObj) return;
+      audioObj.pause();
+      audioObj.currentTime = 0;
+      const playPromise = audioObj.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            audioUnlocked = true;
+            if (audioHint.parentNode) audioHint.remove();
+          })
+          .catch(() => {
+            if (!audioHint.parentNode) document.body.appendChild(audioHint);
+          });
+      }
+    }
+
+    function unlockAudio() {
+      if (!audioUnlocked && activeAudio) {
+        playAudioSafely(activeAudio);
+      }
+    }
+
+    document.addEventListener("pointerdown", unlockAudio);
+    document.addEventListener("keydown", unlockAudio);
+
+    // Repeat "assets/LAST TLK.wav" with a 10-second gap after each play finishes
+    arrivedAudio.addEventListener("ended", () => {
+      if (!isArrived || isServiceEnded) return;
+      clearTimeout(arrivedRepeatTimeout);
+      arrivedRepeatTimeout = setTimeout(() => {
+        if (isArrived && !isServiceEnded) {
+          playAudioSafely(arrivedAudio);
+        }
+      }, 10000);
+    });
+
+    playAudioSafely(countdownAudio);
+
+    // Live Real-Time Local Time & Date + crossfade every 3 seconds
+    const clockTime = document.getElementById("clock-time");
+    const clockDate = document.getElementById("clock-date");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let showDate = false;
+
+    function updateLiveClock() {
+      if (isServiceEnded) return;
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
+
+      clockTime.textContent = `${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
+      clockDate.textContent = `${now.getDate()} ${months[now.getMonth()]}`;
+    }
+
+    updateLiveClock();
+    const liveClockInterval = setInterval(updateLiveClock, 1000);
+
+    const clockFadeInterval = setInterval(() => {
+      if (isServiceEnded) return;
+      showDate = !showDate;
+      clockTime.classList.toggle("visible", !showDate);
+      clockTime.classList.toggle("hidden", showDate);
+      clockDate.classList.toggle("visible", showDate);
+      clockDate.classList.toggle("hidden", !showDate);
+    }, 3000);
+
+    // Upper panel: Switch "Tuas Link" and "Last Train To" every 1 second during 2 mins & 1 min
+    const destText = document.getElementById("dest-text");
+    let showLastTrain = false;
+
+    const textSwitchInterval = setInterval(() => {
+      if (isArrived) return;
+      showLastTrain = !showLastTrain;
+      destText.textContent = showLastTrain ? "Last Train To" : "Tuas Link";
+    }, 1000);
+
+    // Top bar: Midway through 24s marquee (at 12s), pause message, show "Tuas Link  2 mins", then resume
+    const barMessageView = document.getElementById("bar-message-view");
+    const barArrivalView = document.getElementById("bar-arrival-view");
+    const marqueeTrack = document.getElementById("marquee-track");
+
+    let topBarTimeout = null;
+    let resumeTimeout = null;
+
+    function scheduleMidwayTopBarSwitch() {
+      if (isArrived) return;
+
+      topBarTimeout = setTimeout(() => {
+        if (isArrived) return;
+
+        marqueeTrack.style.animationPlayState = "paused";
+        barMessageView.style.display = "none";
+        barArrivalView.style.display = "flex";
+
+        resumeTimeout = setTimeout(() => {
+          if (isArrived) return;
+          barArrivalView.style.display = "none";
+          barMessageView.style.display = "flex";
+          marqueeTrack.style.animationPlayState = "running";
+
+          topBarTimeout = setTimeout(scheduleMidwayTopBarSwitch, 12000);
+        }, 4000);
+      }, 12000);
+    }
+
+    scheduleMidwayTopBarSwitch();
+
+    // Countdown update every 30 seconds: 2 mins -> 1 min -> Arrived -> Blank (with Top Bar) -> Clear Top Bar & Show Train Service Ended
+    const screen = document.getElementById("screen");
+    const topBar = document.querySelector(".top-bar");
+    const panelEtaNum = document.getElementById("panel-eta-num");
+    const panelEtaUnit = document.getElementById("panel-eta-unit");
+    const barEtaNum = document.getElementById("bar-eta-num");
+    const barEtaUnit = document.getElementById("bar-eta-unit");
+    const countdownRow = document.getElementById("countdown-row");
+    const arrivedRow = document.getElementById("arrived-row");
+    const arrivedLineBottom = document.getElementById("arrived-line-bottom");
+    const panelsWrapper = document.querySelector(".panels-wrapper");
+    const endedView = document.getElementById("ended-view");
+
+    let minsLeft = 4;
+    let colorToggleInterval = null;
+
+    const countdownInterval = setInterval(() => {
+      minsLeft -= 1;
+
+      if (minsLeft === 11) {
+        panelEtaNum.textContent = "11";
+        barEtaNum.textContent = "11";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 10) {
+        panelEtaNum.textContent = "10";
+        barEtaNum.textContent = "10";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 9) {
+        panelEtaNum.textContent = "9";
+        barEtaNum.textContent = "9";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 8) {
+        panelEtaNum.textContent = "8";
+        barEtaNum.textContent = "8";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 7) {
+        panelEtaNum.textContent = "7";
+        barEtaNum.textContent = "7";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 6) {
+        panelEtaNum.textContent = "6";
+        barEtaNum.textContent = "6";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 5) {
+        panelEtaNum.textContent = "5";
+        barEtaNum.textContent = "5";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 4) {
+        panelEtaNum.textContent = "4";
+        barEtaNum.textContent = "4";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 3) {
+        panelEtaNum.textContent = "3";
+        barEtaNum.textContent = "3";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 2) {
+        panelEtaNum.textContent = "2";
+        barEtaNum.textContent = "2";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } if (minsLeft === 1) {
+        panelEtaNum.textContent = "1";
+        panelEtaUnit.textContent = "min";
+        barEtaNum.textContent = "1";
+        barEtaUnit.textContent = "min";
+
+        activeAudio = countdownAudio;
+        playAudioSafely(countdownAudio);
+      } else if (minsLeft === 0) {
+        isArrived = true;
+        clearInterval(textSwitchInterval);
+        clearTimeout(topBarTimeout);
+        clearTimeout(resumeTimeout);
+
+        countdownAudio.pause();
+        countdownAudio.currentTime = 0;
+        activeAudio = arrivedAudio;
+        playAudioSafely(arrivedAudio);
+
+        barArrivalView.style.display = "none";
+        barMessageView.style.display = "flex";
+        marqueeTrack.style.animationPlayState = "running";
+
+        countdownRow.style.display = "none";
+        arrivedRow.style.display = "flex";
+
+        let isWhite = true;
+        colorToggleInterval = setInterval(() => {
+          isWhite = !isWhite;
+          arrivedLineBottom.classList.toggle("is-white", isWhite);
+        }, 1500);
+      } else if (minsLeft <= -1) {
+        // 1. Keep top bar during blank blackout below
+        isServiceEnded = true;
+        clearInterval(countdownInterval);
+        clearInterval(colorToggleInterval);
+        clearTimeout(arrivedRepeatTimeout);
+
+        arrivedAudio.pause();
+        arrivedAudio.currentTime = 0;
+
+        barMessageView.style.display = "none";
+        barArrivalView.style.display = "none";
+        panelsWrapper.remove();
+        screen.classList.add("blackout");
+
+        // 2. After 2 seconds, clear out the top bar and show "Train Service Ended" + loop CLOSING.wav 3 times every 30s
+        setTimeout(() => {
+          clearInterval(liveClockInterval);
+          clearInterval(clockFadeInterval);
+          topBar.remove();
+
+          screen.classList.remove("blackout");
+          endedView.style.display = "flex";
+
+          let closingPlayCount = 1;
+          activeAudio = closingAudio;
+          playAudioSafely(closingAudio);
+
+          closingLoopInterval = setInterval(() => {
+            closingPlayCount += 1;
+            if (closingPlayCount <= 3) {
+              playAudioSafely(closingAudio);
+            } else {
+              clearInterval(closingLoopInterval);
+              activeAudio = null;
+            }
+          }, 30000);
+        }, 2000);
+      }
+    }, 60000);
+  </script>
+</body>
+</html>

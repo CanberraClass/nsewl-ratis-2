@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RATIS</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    font-family: Arial, Helvetica, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Full Screen Monitor Container */
+  .ratis-screen {
+    width: 100vw;
+    height: 100vh;
+    background-color: #023b02;
+    border: 1.2vmin solid #000000;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* EWL Green Circle Terminus Badge (2) */
+  .terminus-circle {
+    border-radius: 50%;
+    background-color: #009645;
+    border: 1vmin solid #ffffff;
+    color: #ffffff;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0.6vmin 1.6vmin rgba(0, 0, 0, 0.5);
+    flex-shrink: 0;
+  }
+
+  /* --- Split Platform Arrival Screen (2 mins -> 1 min) --- */
+  .split-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Black Header Bar */
+  .top-bar {
+    background-color: #000000;
+    color: #ffffff;
+    height: 12vh;
+    display: flex;
+    align-items: center;
+    padding: 0 2.5vw;
+    gap: 2.5vw;
+  }
+
+  /* Left Side: RATiS 2017 Smooth In-Place Clock/Date Cross-Fade */
+  .datetime-stack {
+    display: grid;
+    align-items: center;
+    height: 100%;
+    flex-shrink: 0;
+  }
+
+  .datetime-layer {
+    grid-area: 1 / 1;
+    font-size: 6.5vmin;
+    font-weight: bold;
+    letter-spacing: -0.1vmin;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    background-size: 100% 100%;
+  }
+
+  /* Right of Clock: Dynamic Area */
+  .top-dynamic-area {
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Phase A: 30s Slow Scrolling Message */
+  .scroll-phase {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .scroll-text {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 6.5vmin;
+    font-weight: bold;
+    color: #d4ff1e;
+    padding-left: 100%;
+    animation: message-scroll 40s linear forwards;
+    animation-play-state: running;
+  }
+
+  @keyframes message-scroll {
+    0% { transform: translateX(-27%); }
+    100% { transform: translateX(-100%); }
+  }
+
+  /* Phase B: Midway Split ("Joo Koon" beside clock + "2 mins" / "1 min" on far right) */
+  .station-phase {
+    width: 100%;
+    height: 100%;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .top-dest {
+    font-size: 7.2vmin;
+    font-weight: bold;
+    letter-spacing: -0.15vmin;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  .top-mins {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8vw;
+    font-weight: bold;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  .top-mins .num {
+    font-size: 7.8vmin;
+  }
+
+  .top-mins .unit {
+    font-size: 4.5vmin;
+  }
+
+  /* Middle Section */
+  .mid-section {
+    flex: 1.45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5vh 3.5vw 1.5vh 3vw;
+    gap: 2.5vw;
+  }
+
+  .mid-section .terminus-circle {
+    width: 31vmin;
+    height: 31vmin;
+    font-size: 21vmin;
+  }
+
+  .mid-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .mid-text div {
+    color: #ffffff;
+    font-size: 13.5vmin;
+    font-weight: bold;
+    letter-spacing: -0.25vmin;
+    white-space: nowrap;
+  }
+
+  /* Yellow Divider & Sub-header */
+  .divider-area {
+    border-top: 0.45vmin solid #d4ff1e;
+    margin: 0 2vw;
+    padding: 1vh 1.2vw 0 1.2vw;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+
+  /* Vertical yellow tick on left edge */
+  .divider-area::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0.45vmin;
+    height: 4vh;
+    background-color: #d4ff1e;
+  }
+
+  .plat-label {
+    color: #d4ff1e;
+    font-size: 4.2vmin;
+    font-weight: bold;
+    width: 36%;
+    padding-left: 1vw;
+  }
+
+  .arriving-label {
+    color: #d4ff1e;
+    font-size: 4.2vmin;
+    font-weight: bold;
+  }
+
+  /* Bottom Large Countdown */
+  .bottom-countdown {
+    flex: 0.85;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #ffffff;
+    font-size: 14.5vmin;
+    font-weight: bold;
+    padding: 1vh 0 2vh 0;
+    letter-spacing: -0.2vmin;
+  }
+
+  /* --- Full Screen Arriving Alert + Next Train Bar --- */
+  .full-alert {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2vh 2vw 1.2vh 2vw;
+  }
+
+  .arriving-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 2.5vh;
+    line-height: 1;
+  }
+
+  .full-alert .terminus-circle {
+    width: 36vmin;
+    height: 36vmin;
+    font-size: 24.5vmin;
+    border-width: 1.15vmin;
+  }
+
+  .full-alert .bottom-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .full-alert .line-dest {
+    color: #d4ff1e;
+    font-size: 17vmin;
+    font-weight: bold;
+    letter-spacing: -0.3vmin;
+    white-space: nowrap;
+  }
+
+  .full-alert.all-white .line-dest {
+    color: #ffffff;
+  }
+
+  /* Next Train Bottom Section on Arriving Screen */
+  .next-train-bar {
+    border-top: 0.45vmin solid #d4ff1e;
+    padding: 1.4vh 0.5vw 0 0.5vw;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    position: relative;
+  }
+
+  .next-train-stacked {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    color: #d4ff1e;
+    font-size: 4.5vmin;
+    font-weight: bold;
+    line-height: 1.05;
+    flex: 1;
+  }
+
+  .next-train-center {
+    color: #ffffff;
+    font-size: 11.5vmin;
+    font-weight: bold;
+    letter-spacing: -0.2vmin;
+    text-align: center;
+    flex: 3;
+    white-space: nowrap;
+    line-height: 0.95;
+  }
+
+  .next-train-spacer {
+    flex: 1;
+  }
+</style>
+</head>
+<body>
+
+<div id="ratisScreen" class="ratis-screen">
+
+  <!-- Step 1 & 2 (2 mins -> 1 min): Split Platform Arrival Screen -->
+  <div id="splitView" class="split-view">
+    <div class="top-bar">
+      <div class="datetime-stack">
+        <div id="timeText" class="datetime-layer">05:41 AM</div>
+        <div id="dateText" class="datetime-layer">16 Dec</div>
+      </div>
+
+      <div class="top-dynamic-area">
+        <div id="scrollPhase" class="scroll-phase">
+          <div id="scrollText" class="scroll-text">
+            To facilitate Platform Screen Door upgrading works some doors will remain closed, please use other door for boarding and alighting.
+          </div>
+        </div>
+
+        <div id="stationPhase" class="station-phase">
+          <div class="top-dest">Joo Koon</div>
+          <div class="top-mins" id="topMins">
+            <span class="num">2</span>
+            <span class="unit">mins</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mid-section">
+      <div class="terminus-circle">2</div>
+      <div class="mid-text">
+        <div>Joo Koon</div>
+      </div>
+    </div>
+
+    <div class="divider-area">
+      <div class="plat-label">Platform B</div>
+      <div class="arriving-label">Arriving In</div>
+    </div>
+
+    <div class="bottom-countdown" id="bottomCountdown">2 mins</div>
+  </div>
+
+  <!-- Step 3 (20 sec): Full-Screen Arriving Alert + Next Train Bar -->
+  <div id="fullAlert" class="full-alert all-white">
+    <div class="arriving-main">
+      <div class="terminus-circle">2</div>
+      <div class="bottom-text">
+        <div class="line-dest">Pasir Ris</div>
+      </div>
+    </div>
+
+    <div class="next-train-bar">
+      <div class="next-train-stacked">
+        <span>Next</span>
+        <span>Train</span>
+      </div>
+      <div class="next-train-center" id="nextTrainCenter">Pasir Ris</div>
+      <div class="next-train-spacer"></div>
+    </div>
+  </div>
+
+</div>
+<script>
+  const splitView = document.getElementById('splitView');
+  const fullAlert = document.getElementById('fullAlert');
+  const topMins = document.getElementById('topMins');
+  const bottomCountdown = document.getElementById('bottomCountdown');
+  const nextTrainCenter = document.getElementById('nextTrainCenter');
+  const timeText = document.getElementById('timeText');
+  const dateText = document.getElementById('dateText');
+  const scrollPhase = document.getElementById('scrollPhase');
+  const scrollText = document.getElementById('scrollText');
+  const stationPhase = document.getElementById('stationPhase');
+
+  let arrivingFlashInterval = null;
+  let nextTrainToggleInterval = null;
+  let isWhite = true;
+  let cycleTimers = [];
+
+  function updateClockAndDate() {
+    const now = new Date();
+    let hours = now.getHours();
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const hoursStr = String(hours).padStart(2, '0');
+    const formattedTime = `${hoursStr}:${minutes} ${ampm}`;
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = months[now.getMonth()];
+    const formattedDate = `${day} ${month}`;
+
+    timeText.textContent = formattedTime;
+    dateText.textContent = formattedDate;
+  }
+
+  updateClockAndDate();
+  setInterval(updateClockAndDate, 1000);
+
+  // RATiS 2017 Uniform Cross-Fade
+  let blend = 0;
+  let targetBlend = 0;
+  let lastFrameTime = performance.now();
+  const fadeDuration = 900;
+
+  function animateClockFade(now) {
+    const dt = now - lastFrameTime;
+    lastFrameTime = now;
+
+    if (blend !== targetBlend) {
+      const step = dt / fadeDuration;
+      if (blend < targetBlend) {
+        blend = Math.min(1, blend + step);
+      } else {
+        blend = Math.max(0, blend - step);
+      }
+    }
+
+    const eased = blend * blend * (3 - 2 * blend);
+    const timeAlpha = (1 - eased).toFixed(3);
+    const dateAlpha = eased.toFixed(3);
+
+    const timeGrad = `linear-gradient(rgba(255, 255, 255, ${timeAlpha}), rgba(255, 255, 255, ${timeAlpha}))`;
+    const dateGrad = `linear-gradient(rgba(255, 255, 255, ${dateAlpha}), rgba(255, 255, 255, ${dateAlpha}))`;
+
+    timeText.style.backgroundImage = timeGrad;
+    dateText.style.backgroundImage = dateGrad;
+
+    requestAnimationFrame(animateClockFade);
+  }
+
+  requestAnimationFrame(animateClockFade);
+
+  setInterval(() => {
+    targetBlend = targetBlend === 0 ? 1 : 0;
+  }, 4000);
+
+  // Scroll Cycle with Midway Destination + Time Interruption
+  function startTopBarCycle() {
+    cycleTimers.forEach(t => clearTimeout(t));
+    cycleTimers = [];
+
+    stationPhase.style.display = 'none';
+    scrollPhase.style.display = 'flex';
+    scrollText.style.animation = 'none';
+    void scrollText.offsetWidth;
+    scrollText.style.animation = 'message-scroll 30s linear forwards';
+    scrollText.style.animationPlayState = 'running';
+
+    // Midway at 8.5s: pause scroll & show destination + current mins for 3s
+    cycleTimers.push(setTimeout(() => {
+      scrollText.style.animationPlayState = 'paused';
+      scrollPhase.style.display = 'none';
+      stationPhase.style.display = 'flex';
+    }, 8500));
+
+    // At 11.5s: resume scrolling the rest of the message
+    cycleTimers.push(setTimeout(() => {
+      stationPhase.style.display = 'none';
+      scrollPhase.style.display = 'flex';
+      scrollText.style.animationPlayState = 'running';
+    }, 11500));
+  }
+
+  // Continuous Regular Train Loop (2 mins -> 1 min -> Arriving -> Repeat)
+  function runTrainCycle() {
+    // Reset to Step 1: 2 mins
+    isWhite = true;
+    clearInterval(arrivingFlashInterval);
+    clearInterval(nextTrainToggleInterval);
+
+    fullAlert.style.display = 'none';
+    splitView.style.display = 'flex';
+    topMins.innerHTML = '<span class="num">2</span><span class="unit">mins</span>';
+    bottomCountdown.textContent = '2 mins';
+
+    startTopBarCycle();
+
+    // Step 2 (At 60s): Update from "2 mins" to "1 min"
+    setTimeout(() => {
+      topMins.innerHTML = '<span class="num">1</span><span class="unit">min</span>';
+      bottomCountdown.textContent = '1 min';
+      startTopBarCycle();
+
+      // Step 3 (At 80s — after 20s of 1 min): Switch to Full-Screen Arriving Alert
+      setTimeout(() => {
+        cycleTimers.forEach(t => clearTimeout(t));
+        splitView.style.display = 'none';
+        fullAlert.classList.add('all-white');
+        fullAlert.style.display = 'flex';
+
+        // Switch Next Train center text between "Joo Koon" and "6 mins" every 1 second
+        let showNextDest = true;
+        nextTrainCenter.textContent = 'Joo Koon';
+        nextTrainToggleInterval = setInterval(() => {
+          showNextDest = !showNextDest;
+          nextTrainCenter.textContent = showNextDest ? 'Joo Koon' : '2 mins';
+        }, 1000);
+
+        arrivingFlashInterval = setInterval(() => {
+          isWhite = !isWhite;
+          fullAlert.classList.toggle('all-white', isWhite);
+        }, 1000);
+
+        // Step 4 (At 100s — after 20s of Arriving): Train departs, loop back to next train (2 mins)
+        setTimeout(() => {
+          runTrainCycle();
+        }, 20000);
+
+      }, 20000);
+    }, 60000);
+  }
+
+  // Start the continuous train schedule
+  runTrainCycle();
+</script>
+</body>
+</html>
